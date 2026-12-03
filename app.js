@@ -20,6 +20,7 @@ const sheet = document.querySelector('#sheet');
 const panel = document.querySelector('#sheet-content');
 const toast = document.querySelector('#toast');
 const demo = shop.demo || !/^628\d{7,12}$/.test(shop.whatsapp);
+const homeShareUrl = 'https://wa.me/?text=' + encodeURIComponent(new URL('./', window.location.href).href);
 const shopClock = new Intl.DateTimeFormat('en-GB', {
   timeZone: shop.timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
@@ -75,9 +76,13 @@ function total() {
   return cart.reduce((sum, item) => sum + itemPrice(item) * item.quantity, 0);
 }
 
+function cartQuantity() {
+  return cart.reduce((sum, item) => sum + item.quantity, 0);
+}
+
 function updateCart() {
   saveList(CART_KEY, cart);
-  const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const count = cartQuantity();
   document.querySelectorAll('[data-count]').forEach((element) => {
     element.textContent = count;
   });
@@ -171,6 +176,7 @@ function announce(message) {
 
 function openSheet(nextView) {
   view = nextView;
+  sheet.classList.toggle('cart-sheet', view === 'cart');
   if (!sheet.open) {
     openFrom = document.activeElement;
     sheet.showModal();
@@ -259,36 +265,52 @@ function addDraft() {
 function showCart({ keepPosition = false } = {}) {
   const previousScroll = keepPosition ? panel.querySelector('.sheet-main')?.scrollTop : 0;
   panel.innerHTML = `
-    <div class="sheet-main">
+    <header class="cart-heading">
       <h2 id="sheet-title" tabindex="-1">Keranjang</h2>
+      <span class="cart-quantity"><span data-count>${cartQuantity()}</span> item</span>
+    </header>
+    <div class="sheet-main cart-main">
       ${cart.length ? `
-        <div class="cart-list">${cart.map((item, index) => `
-          <article class="cart-item">
-            <div class="cart-row">
-              <strong>${escape(catalog.get(item.id).name)}</strong>
-              <strong data-line-price>${money(itemPrice(item) * item.quantity)}</strong>
-            </div>
-            ${item.choices.length ? '<p>' + escape(itemChoices(item)) + '</p>' : ''}
-            <div class="cart-tools">
-              ${stepper(item.quantity, 'cart-step', index)}
-              <div>
-                <button type="button" class="text-button" data-action="edit" data-index="${index}">Ubah</button>
-                <button type="button" class="text-button" data-action="remove" data-index="${index}">Hapus</button>
+        <div class="cart-list">${cart.map((item, index) => {
+          const product = catalog.get(item.id);
+          return `
+            <article class="cart-item">
+              <div class="cart-row">
+                <img class="cart-image" src="./assets/${escape(product.image)}.webp" width="54" height="54" alt="">
+                <div class="cart-item-details">
+                  <h3>${escape(product.name)}</h3>
+                  ${item.choices.length ? '<p>' + escape(itemChoices(item)) + '</p>' : ''}
+                </div>
+                <strong data-line-price>${money(itemPrice(item) * item.quantity)}</strong>
               </div>
-            </div>
-          </article>`).join('')}</div>
-        <label class="note" for="order-note">Catatan pesanan (opsional)
+              <div class="cart-tools">
+                ${stepper(item.quantity, 'cart-step', index)}
+                <div class="cart-item-actions">
+                  <button type="button" class="text-button" data-action="edit" data-index="${index}">Ubah</button>
+                  <button type="button" class="text-button" data-action="remove" data-index="${index}">Hapus</button>
+                </div>
+              </div>
+            </article>`;
+        }).join('')}</div>
+        ${demo ? '' : `<label class="note" for="order-note">Catatan pesanan (opsional)
           <textarea id="order-note" maxlength="200" placeholder="Contoh: ambil pukul 16.00"></textarea>
-        </label>
-        <div class="cart-summary"><span>Total pesanan</span><strong id="cart-total">${money(total())}</strong></div>`
-        : '<p>Keranjang masih kosong.</p>'}
+        </label>`}` : `
+        <div class="cart-empty">
+          <span class="cart-empty-icon"><svg aria-hidden="true"><use href="#icon-cart"/></svg></span>
+          <h3>Keranjang masih kosong</h3>
+          <a class="button secondary" href="#menu" data-action="close">Lihat menu</a>
+        </div>`}
     </div>
-    <div class="sheet-footer">
-      ${cart.length ? '<button class="button primary" type="button" data-action="checkout">'
-        + (demo ? 'Coba checkout WhatsApp' : 'Lanjut ke WhatsApp') + '</button>'
-        : '<button class="button primary" type="button" data-action="close">Lihat menu</button>'}
+    <div class="sheet-footer cart-footer">
+      <div class="cart-summary">
+        <span>Total pesanan</span><strong id="cart-total" aria-live="polite">${money(total())}</strong>
+      </div>
+      ${demo && cart.length ? '<p class="cart-demo">Mode demo · Membagikan tautan beranda</p>' : ''}
+      ${demo && cart.length
+        ? `<a class="button order-wa" href="${escape(homeShareUrl)}" target="_blank" rel="noopener noreferrer">Order WA</a>`
+        : `<button class="button order-wa" type="button" data-action="checkout" ${cart.length ? '' : 'disabled'}>Order WA</button>`}
     </div>`;
-  if (cart.length) panel.querySelector('#order-note').value = note;
+  if (!demo && cart.length) panel.querySelector('#order-note').value = note;
   openSheet('cart');
   panel.querySelector('.sheet-main').scrollTop = previousScroll || 0;
 }
@@ -312,7 +334,6 @@ function orderText() {
       + (item.choices.length ? '\n   ' + itemChoices(item) : '');
   });
   return [
-    ...(demo ? ['PESANAN DEMO · Untuk uji coba', ''] : []),
     'Halo ' + shop.name + ', saya mau pesan:',
     '', ...lines, '', 'Total pesanan: ' + money(total()),
     ...(note.trim() ? ['Catatan: ' + note.trim()] : []),
@@ -320,31 +341,7 @@ function orderText() {
   ].join('\n');
 }
 
-function showCheckout() {
-  if (!cart.length) return;
-  const text = orderText();
-  const url = 'https://wa.me/' + (demo ? '' : shop.whatsapp) + '?text=' + encodeURIComponent(text);
-  if (!demo) {
-    window.location.assign(url);
-    return;
-  }
-  panel.innerHTML = `
-    <div class="sheet-main">
-      <h2 id="sheet-title" tabindex="-1">Pratinjau pesanan</h2>
-      <p>Draf ini bertanda demo. Buka WhatsApp, lalu pilih chat dengan nomor sendiri untuk mengujinya.</p>
-      <pre class="order-preview"></pre>
-    </div>
-    <div class="sheet-footer preview-footer">
-      <button class="button secondary" type="button" data-action="cart">Kembali</button>
-      <button class="button secondary" type="button" data-action="copy">Salin draf</button>
-      <a class="button primary" id="demo-whatsapp" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a>
-    </div>`;
-  panel.querySelector('.order-preview').textContent = text;
-  panel.querySelector('#demo-whatsapp').href = url;
-  openSheet('preview');
-}
-
-document.addEventListener('click', async (event) => {
+document.addEventListener('click', (event) => {
   const filterButton = event.target.closest('button[data-filter]');
   if (filterButton) {
     filter = filterButton.dataset.filter;
@@ -355,9 +352,9 @@ document.addEventListener('click', async (event) => {
     showProducts();
     return;
   }
-  const button = event.target.closest('button[data-action]');
-  if (!button) return;
-  const { action, id, index, step } = button.dataset;
+  const control = event.target.closest('[data-action]');
+  if (!control) return;
+  const { action, id, index, step } = control.dataset;
   switch (action) {
     case 'product': showProduct(id); break;
     case 'favorite':
@@ -368,8 +365,8 @@ document.addEventListener('click', async (event) => {
         showProducts();
         document.querySelector('[data-filter="favorites"]').focus();
       } else {
-        button.textContent = favorites.has(id) ? '♥' : '♡';
-        button.setAttribute('aria-pressed', favorites.has(id));
+        control.textContent = favorites.has(id) ? '♥' : '♡';
+        control.setAttribute('aria-pressed', favorites.has(id));
       }
       break;
     case 'cart': showCart(); break;
@@ -389,18 +386,10 @@ document.addEventListener('click', async (event) => {
       updateCart();
       showCart({ keepPosition: true });
       break;
-    case 'cart-step': changeCartQuantity(button); break;
-    case 'checkout': showCheckout(); break;
-    case 'copy':
-      try {
-        await navigator.clipboard.writeText(orderText());
-        button.textContent = 'Pesan disalin';
-      } catch {
-        const range = document.createRange();
-        range.selectNodeContents(panel.querySelector('.order-preview'));
-        window.getSelection()?.removeAllRanges();
-        window.getSelection()?.addRange(range);
-        button.textContent = 'Pilih dan salin teks';
+    case 'cart-step': changeCartQuantity(control); break;
+    case 'checkout':
+      if (!demo && cart.length) {
+        window.location.assign('https://wa.me/' + shop.whatsapp + '?text=' + encodeURIComponent(orderText()));
       }
       break;
   }
