@@ -14,6 +14,8 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (character) => ({
 const catalog = new Map(menu.map((product) => [product.id, product]));
 const products = document.querySelector('#products');
 const search = document.querySelector('#search');
+const filters = document.querySelector('.filters');
+const filterButtons = [...filters.querySelectorAll('[data-filter]')];
 const sheet = document.querySelector('#sheet');
 const panel = document.querySelector('#sheet-content');
 const toast = document.querySelector('#toast');
@@ -99,12 +101,16 @@ function updateHours() {
   const status = document.querySelector('#hours-status');
   status.textContent = isOpen ? 'Sedang buka' : 'Sedang tutup';
   status.classList.toggle('is-open', isOpen);
-  document.querySelector('#today-hours').textContent = 'Hari ini ' + formatHours(hours)
-    + (hours?.open && hours.close ? ' ' + shop.timeZoneLabel : '');
+  document.querySelector('#today-hours').textContent = hours?.open && hours.close
+    ? formatHours(hours) + ' ' + shop.timeZoneLabel : 'Libur';
+  document.querySelectorAll('#hours-list > div').forEach((row, index) => {
+    row.toggleAttribute('data-today', shop.hours[index] === hours);
+  });
 }
 
 function showShopInfo() {
-  document.querySelector('#hours-zone').textContent = '· ' + shop.timeZoneLabel + (demo ? ' · Contoh' : '');
+  document.querySelector('#hours-zone').textContent = shop.timeZoneLabel;
+  if (demo) document.querySelector('#hours-label').textContent += ' · Contoh';
   document.querySelector('#hours-list').innerHTML = shop.hours.map((hours) =>
     '<div><dt>' + escape(hours.label) + '</dt><dd>' + escape(formatHours(hours)) + '</dd></div>'
   ).join('');
@@ -112,13 +118,15 @@ function showShopInfo() {
   const coords = shop.location.lat + ',' + shop.location.lng;
   document.querySelector('#maps-link').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(coords);
   const socialLinks = document.querySelector('#social-links');
-  document.querySelector('#social-label').textContent = demo ? 'Tautan profil contoh' : 'Ikuti Dapur Kopi';
+  document.querySelector('#social-label').hidden = !demo;
   for (const profile of shop.socials) {
     const link = document.createElement('a');
+    const brand = profile.label.toLowerCase();
+    const icon = ['instagram', 'tiktok', 'facebook'].includes(brand) ? brand : 'link';
     link.href = profile.url;
-    link.textContent = profile.label;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    link.innerHTML = `<span class="link-icon" data-brand="${icon}"><svg aria-hidden="true"><use href="#icon-${icon}"/></svg></span><span>${escape(profile.label)}</span>`;
     socialLinks.append(link);
   }
   updateHours();
@@ -338,7 +346,8 @@ document.addEventListener('click', async (event) => {
   const filterButton = event.target.closest('button[data-filter]');
   if (filterButton) {
     filter = filterButton.dataset.filter;
-    document.querySelectorAll('[data-filter]').forEach((button) => {
+    filters.style.setProperty('--active-tab', filterButtons.indexOf(filterButton));
+    filterButtons.forEach((button) => {
       button.setAttribute('aria-pressed', button === filterButton);
     });
     showProducts();
