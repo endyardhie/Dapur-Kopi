@@ -174,6 +174,45 @@ function announce(message) {
   toastTimer = setTimeout(() => { toast.textContent = ''; }, 2400);
 }
 
+function startHeroCarousel() {
+  const slides = [...document.querySelectorAll('.hero-image')];
+  const controls = document.querySelector('.hero-controls');
+  const dots = [...controls.querySelectorAll('.hero-dot')];
+  const toggle = controls.querySelector('.hero-toggle');
+  let current = 0;
+  let playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timer;
+
+  function showSlide(index) {
+    slides[current].classList.remove('is-active');
+    dots[current].setAttribute('aria-pressed', 'false');
+    current = index;
+    slides[current].classList.add('is-active');
+    dots[current].setAttribute('aria-pressed', 'true');
+  }
+
+  function updatePlayback() {
+    clearInterval(timer);
+    toggle.classList.toggle('is-paused', !playing);
+    toggle.setAttribute('aria-label', playing ? 'Jeda pergantian foto' : 'Putar pergantian foto');
+    if (playing && !document.hidden) {
+      timer = setInterval(() => showSlide((current + 1) % slides.length), 3000);
+    }
+  }
+
+  dots.forEach((dot, index) => dot.addEventListener('click', () => {
+    showSlide(index);
+    updatePlayback();
+  }));
+  toggle.addEventListener('click', () => {
+    playing = !playing;
+    updatePlayback();
+  });
+  document.addEventListener('visibilitychange', updatePlayback);
+  controls.hidden = false;
+  updatePlayback();
+}
+
 function openSheet(nextView) {
   view = nextView;
   sheet.classList.toggle('cart-sheet', view === 'cart');
@@ -420,7 +459,9 @@ sheet.addEventListener('close', () => {
 search.addEventListener('input', showProducts);
 
 document.querySelector('#demo-label').hidden = !demo;
+if (demo) document.querySelector('#hero-description').textContent = 'Jelajahi kopi dan camilan, lalu coba simulasi keranjangnya.';
 document.querySelector('#footer-year').textContent = new Date().getFullYear();
 showShopInfo();
 showProducts();
 updateCart();
+startHeroCarousel();

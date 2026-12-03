@@ -54,11 +54,19 @@
   </header>
   <main class="wrap">
     <section class="hero" aria-labelledby="hero-title">
-      <img class="hero-image" src="./assets/hero.webp" alt="" fetchpriority="high" width="768" height="512">
+      <img class="hero-image is-active" src="./assets/hero.webp" alt="" fetchpriority="high" width="768" height="512">
+      <img class="hero-image hero-image-wide" src="./assets/hero-matcha.webp" alt="" fetchpriority="low" width="1536" height="506">
+      <img class="hero-image hero-image-wide" src="./assets/hero-pastri.webp" alt="" fetchpriority="low" width="1536" height="506">
       <div class="hero-content">
         <h1 id="hero-title">Kopi, dengan<br>cara <em>kamu.</em></h1>
-        <p>Pilih racikan kopi dan camilan, lalu lanjutkan pesanan lewat WhatsApp.</p>
+        <p id="hero-description">Pilih racikan kopi dan camilan, lalu lanjutkan pesanan lewat WhatsApp.</p>
         <a class="button light" href="#menu">Lihat menu</a>
+      </div>
+      <div class="hero-controls" role="group" aria-label="Foto beranda" hidden>
+        <button class="hero-dot" type="button" aria-label="Tampilkan foto kopi susu" aria-pressed="true"></button>
+        <button class="hero-dot" type="button" aria-label="Tampilkan foto matcha" aria-pressed="false"></button>
+        <button class="hero-dot" type="button" aria-label="Tampilkan foto pastri" aria-pressed="false"></button>
+        <button class="hero-toggle" type="button" aria-label="Jeda pergantian foto"></button>
       </div>
     </section>
     <a class="hours-bar" href="#info-kedai" id="hours-bar" hidden>
