@@ -345,9 +345,7 @@ function showCart({ keepPosition = false } = {}) {
         <span>Total pesanan</span><strong id="cart-total" aria-live="polite">${money(total())}</strong>
       </div>
       ${demo && cart.length ? '<p class="cart-demo">Mode demo · Membagikan tautan beranda</p>' : ''}
-      ${demo && cart.length
-        ? `<a class="button order-wa" href="${escape(homeShareUrl)}" target="_blank" rel="noopener noreferrer">Order WA</a>`
-        : `<button class="button order-wa" type="button" data-action="checkout" ${cart.length ? '' : 'disabled'}>Order WA</button>`}
+      <button class="button order-wa" type="button" data-action="checkout" ${cart.length ? '' : 'disabled'}>Order WA</button>
     </div>`;
   if (!demo && cart.length) panel.querySelector('#order-note').value = note;
   openSheet('cart');
@@ -427,8 +425,9 @@ document.addEventListener('click', (event) => {
       break;
     case 'cart-step': changeCartQuantity(control); break;
     case 'checkout':
-      if (!demo && cart.length) {
-        window.location.assign('https://wa.me/' + shop.whatsapp + '?text=' + encodeURIComponent(orderText()));
+      if (cart.length) {
+        const url = demo ? homeShareUrl : 'https://wa.me/' + shop.whatsapp + '?text=' + encodeURIComponent(orderText());
+        window.location.assign(url);
       }
       break;
   }
