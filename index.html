@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f3eb">
+  <meta name="description" content="Pilih racikan Dapur Kopi, sesuaikan varian, dan pesan lewat WhatsApp.">
+  <title>Dapur Kopi — Menu & Pesanan</title>
+  <link rel="icon" href="./assets/logo.webp" type="image/webp">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#menu">Langsung ke menu</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./">
+        <img src="./assets/logo.webp" alt="" width="44" height="44">
+        <span>Dapur Kopi</span>
+      </a>
+      <a class="header-menu" href="#menu">Menu</a>
+      <button class="cart-button" type="button" data-action="cart">
+        <span class="bag" aria-hidden="true"></span><span class="cart-label">Keranjang</span>
+        <span class="cart-count" data-count>0</span>
+      </button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <img class="hero-image" src="./assets/hero.webp" alt="" fetchpriority="high" width="768" height="512">
+      <div class="hero-content">
+        <h1 id="hero-title">Kopi, dengan<br>cara <em>kamu.</em></h1>
+        <p>Pilih minuman, atur racikannya, lalu pesan lewat WhatsApp.</p>
+        <a class="button light" href="#menu">Lihat menu</a>
+      </div>
+    </section>
+    <section class="menu" id="menu" aria-labelledby="menu-title">
+      <div class="menu-heading">
+        <div>
+          <h2 id="menu-title">Menu minuman</h2>
+          <p id="demo-label" hidden>Katalog demo · Menu dan harga contoh</p>
+        </div>
+        <label class="search"><span aria-hidden="true"></span>
+          <input id="search" type="search" placeholder="Cari minuman…" aria-label="Cari minuman">
+        </label>
+      </div>
+      <div class="filters" role="group" aria-label="Filter menu">
+        <button type="button" data-filter="all" aria-pressed="true">Semua</button>
+        <button type="button" data-filter="coffee" aria-pressed="false">Kopi</button>
+        <button type="button" data-filter="other" aria-pressed="false">Non-kopi</button>
+        <button type="button" data-filter="favorites" aria-pressed="false">Favorit</button>
+      </div>
+      <div class="products" id="products"></div>
+      <noscript>Aktifkan JavaScript untuk memilih varian dan menggunakan keranjang.</noscript>
+    </section>
+  </main>
+  <div class="mobile-cart" id="mobile-cart" hidden>
+    <button class="button primary" type="button" data-action="cart">
+      <span><span data-count>0</span> item · Keranjang</span>
+      <strong id="mobile-total">Rp0</strong>
+    </button>
+  </div>
+  <footer class="site-footer">
+    <div class="wrap"><strong>Dapur Kopi</strong><a href="#menu">Lihat menu</a></div>
+  </footer>
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <div id="sheet-content"></div>
+    <button type="button" class="close-button" data-action="close" aria-label="Tutup">×</button>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
