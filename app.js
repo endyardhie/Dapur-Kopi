@@ -18,6 +18,9 @@ const sheet = document.querySelector('#sheet');
 const panel = document.querySelector('#sheet-content');
 const toast = document.querySelector('#toast');
 const demo = shop.demo || !/^628\d{7,12}$/.test(shop.whatsapp);
+const shopClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: shop.timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
 let filter = 'all';
 let view = '';
 let draft;
@@ -81,6 +84,49 @@ function updateCart() {
   document.querySelector('#mobile-total').textContent = money(total());
 }
 
+function formatHours(hours) {
+  return hours?.open && hours.close ? hours.open + '–' + hours.close : 'Tutup';
+}
+
+function updateHours() {
+  const parts = shopClock.formatToParts(new Date());
+  const day = parts.find(({ type }) => type === 'weekday').value;
+  const hour = parts.find(({ type }) => type === 'hour').value;
+  const minute = parts.find(({ type }) => type === 'minute').value;
+  const time = hour + ':' + minute;
+  const hours = shop.hours.find((entry) => entry.days.includes(day));
+  const isOpen = Boolean(hours?.open && hours.close && time >= hours.open && time < hours.close);
+  const status = document.querySelector('#hours-status');
+  status.textContent = isOpen ? 'Sedang buka' : 'Sedang tutup';
+  status.classList.toggle('is-open', isOpen);
+  document.querySelector('#today-hours').textContent = 'Hari ini ' + formatHours(hours)
+    + (hours?.open && hours.close ? ' ' + shop.timeZoneLabel : '');
+}
+
+function showShopInfo() {
+  document.querySelector('#hours-zone').textContent = '· ' + shop.timeZoneLabel + (demo ? ' · Contoh' : '');
+  document.querySelector('#hours-list').innerHTML = shop.hours.map((hours) =>
+    '<div><dt>' + escape(hours.label) + '</dt><dd>' + escape(formatHours(hours)) + '</dd></div>'
+  ).join('');
+  document.querySelector('#location-label').textContent = shop.location.label;
+  const coords = shop.location.lat + ',' + shop.location.lng;
+  document.querySelector('#maps-link').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(coords);
+  const socialLinks = document.querySelector('#social-links');
+  document.querySelector('#social-label').textContent = demo ? 'Tautan profil contoh' : 'Ikuti Dapur Kopi';
+  for (const profile of shop.socials) {
+    const link = document.createElement('a');
+    link.href = profile.url;
+    link.textContent = profile.label;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    socialLinks.append(link);
+  }
+  updateHours();
+  document.querySelector('#hours-bar').hidden = false;
+  document.querySelector('#info-kedai').hidden = false;
+  setInterval(updateHours, 15000);
+}
+
 function showProducts() {
   const query = search.value.trim().toLocaleLowerCase('id');
   const visible = menu.filter((product) => {
@@ -104,7 +150,7 @@ function showProducts() {
           </div>
         </div>
       </article>`;
-  }).join('') || '<p class="empty">' + (filter === 'favorites' && !query ? 'Belum ada minuman favorit.' : 'Minuman yang dicari tidak ditemukan.') + '</p>';
+  }).join('') || '<p class="empty">' + (filter === 'favorites' && !query ? 'Belum ada menu favorit.' : 'Menu yang dicari tidak ditemukan.') + '</p>';
 }
 
 function announce(message) {
@@ -196,7 +242,7 @@ function addDraft() {
   if (index !== null) showCart();
   else {
     sheet.close();
-    announce('Minuman ditambahkan ke keranjang.');
+    announce('Item ditambahkan ke keranjang.');
   }
 }
 
@@ -212,7 +258,7 @@ function showCart({ keepPosition = false } = {}) {
               <strong>${escape(catalog.get(item.id).name)}</strong>
               <strong data-line-price>${money(itemPrice(item) * item.quantity)}</strong>
             </div>
-            <p>${escape(itemChoices(item))}</p>
+            ${item.choices.length ? '<p>' + escape(itemChoices(item)) + '</p>' : ''}
             <div class="cart-tools">
               ${stepper(item.quantity, 'cart-step', index)}
               <div>
@@ -224,7 +270,7 @@ function showCart({ keepPosition = false } = {}) {
         <label class="note" for="order-note">Catatan pesanan (opsional)
           <textarea id="order-note" maxlength="200" placeholder="Contoh: ambil pukul 16.00"></textarea>
         </label>
-        <div class="cart-summary"><span>Total minuman</span><strong id="cart-total">${money(total())}</strong></div>`
+        <div class="cart-summary"><span>Total pesanan</span><strong id="cart-total">${money(total())}</strong></div>`
         : '<p>Keranjang masih kosong.</p>'}
     </div>
     <div class="sheet-footer">
@@ -253,11 +299,12 @@ function orderText() {
   const lines = cart.map((item) => {
     const name = catalog.get(item.id).name;
     return item.quantity + ' × ' + name + ' — ' + money(itemPrice(item) * item.quantity)
-      + '\n   ' + itemChoices(item);
+      + (item.choices.length ? '\n   ' + itemChoices(item) : '');
   });
   return [
+    ...(demo ? ['PESANAN DEMO · Untuk uji coba', ''] : []),
     'Halo ' + shop.name + ', saya mau pesan:',
-    '', ...lines, '', 'Total minuman: ' + money(total()),
+    '', ...lines, '', 'Total pesanan: ' + money(total()),
     ...(note.trim() ? ['Catatan: ' + note.trim()] : []),
     '', 'Mohon konfirmasi pesanan dan waktu pengambilan. Terima kasih!',
   ].join('\n');
@@ -266,23 +313,24 @@ function orderText() {
 function showCheckout() {
   if (!cart.length) return;
   const text = orderText();
+  const url = 'https://wa.me/' + (demo ? '' : shop.whatsapp) + '?text=' + encodeURIComponent(text);
   if (!demo) {
-    const url = new URL('https://wa.me/' + shop.whatsapp);
-    url.searchParams.set('text', text);
-    window.location.assign(url.toString());
+    window.location.assign(url);
     return;
   }
   panel.innerHTML = `
     <div class="sheet-main">
       <h2 id="sheet-title" tabindex="-1">Pratinjau pesanan</h2>
-      <p>Mode demo. Pesan ini tidak dikirim ke WhatsApp.</p>
+      <p>Draf ini bertanda demo. Buka WhatsApp, lalu pilih chat dengan nomor sendiri untuk mengujinya.</p>
       <pre class="order-preview"></pre>
     </div>
-    <div class="sheet-footer">
+    <div class="sheet-footer preview-footer">
       <button class="button secondary" type="button" data-action="cart">Kembali</button>
-      <button class="button primary" type="button" data-action="copy">Salin pesan contoh</button>
+      <button class="button secondary" type="button" data-action="copy">Salin draf</button>
+      <a class="button primary" id="demo-whatsapp" target="_blank" rel="noopener noreferrer">Buka WhatsApp</a>
     </div>`;
   panel.querySelector('.order-preview').textContent = text;
+  panel.querySelector('#demo-whatsapp').href = url;
   openSheet('preview');
 }
 
@@ -372,5 +420,6 @@ sheet.addEventListener('close', () => {
 search.addEventListener('input', showProducts);
 
 document.querySelector('#demo-label').hidden = !demo;
+showShopInfo();
 showProducts();
 updateCart();

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f3eb">
-  <meta name="description" content="Pilih racikan Dapur Kopi, sesuaikan varian, dan pesan lewat WhatsApp.">
+  <meta name="description" content="Jelajahi kopi, minuman non-kopi, dan camilan Dapur Kopi. Sesuaikan pesanan dan lanjutkan ke WhatsApp.">
   <title>Dapur Kopi — Menu & Pesanan</title>
   <link rel="icon" href="./assets/logo.webp" type="image/webp">
   <link rel="stylesheet" href="./style.css">
@@ -18,7 +18,9 @@
         <img src="./assets/logo.webp" alt="" width="44" height="44">
         <span>Dapur Kopi</span>
       </a>
-      <a class="header-menu" href="#menu">Menu</a>
+      <nav class="header-menu" aria-label="Navigasi utama">
+        <a href="#menu">Menu</a><a href="#info-kedai">Jam &amp; lokasi</a>
+      </nav>
       <button class="cart-button" type="button" data-action="cart">
         <span class="bag" aria-hidden="true"></span><span class="cart-label">Keranjang</span>
         <span class="cart-count" data-count>0</span>
@@ -30,28 +32,52 @@
       <img class="hero-image" src="./assets/hero.webp" alt="" fetchpriority="high" width="768" height="512">
       <div class="hero-content">
         <h1 id="hero-title">Kopi, dengan<br>cara <em>kamu.</em></h1>
-        <p>Pilih minuman, atur racikannya, lalu pesan lewat WhatsApp.</p>
+        <p>Pilih racikan kopi dan camilan, lalu lanjutkan pesanan lewat WhatsApp.</p>
         <a class="button light" href="#menu">Lihat menu</a>
       </div>
     </section>
+    <a class="hours-bar" href="#info-kedai" id="hours-bar" hidden>
+      <span class="hours-status" id="hours-status"></span><span id="today-hours"></span>
+      <span class="hours-link">Jam &amp; lokasi</span>
+    </a>
     <section class="menu" id="menu" aria-labelledby="menu-title">
       <div class="menu-heading">
         <div>
-          <h2 id="menu-title">Menu minuman</h2>
+          <h2 id="menu-title">Menu Dapur Kopi</h2>
           <p id="demo-label" hidden>Katalog demo · Menu dan harga contoh</p>
         </div>
         <label class="search"><span aria-hidden="true"></span>
-          <input id="search" type="search" placeholder="Cari minuman…" aria-label="Cari minuman">
+          <input id="search" type="search" placeholder="Cari minuman atau camilan…" aria-label="Cari menu">
         </label>
       </div>
       <div class="filters" role="group" aria-label="Filter menu">
         <button type="button" data-filter="all" aria-pressed="true">Semua</button>
         <button type="button" data-filter="coffee" aria-pressed="false">Kopi</button>
         <button type="button" data-filter="other" aria-pressed="false">Non-kopi</button>
+        <button type="button" data-filter="snack" aria-pressed="false">Camilan</button>
         <button type="button" data-filter="favorites" aria-pressed="false">Favorit</button>
       </div>
       <div class="products" id="products"></div>
       <noscript>Aktifkan JavaScript untuk memilih varian dan menggunakan keranjang.</noscript>
+    </section>
+    <section class="visit" id="info-kedai" aria-labelledby="visit-title" hidden>
+      <h2 id="visit-title">Info kedai</h2>
+      <div class="visit-grid">
+        <div>
+          <h3>Jam buka <span id="hours-zone"></span></h3>
+          <dl class="schedule" id="hours-list"></dl>
+        </div>
+        <div>
+          <h3>Lokasi</h3>
+          <p id="location-label"></p>
+          <a class="button secondary" id="maps-link" target="_blank" rel="noopener noreferrer">Buka Google Maps</a>
+        </div>
+        <div>
+          <h3>Media sosial</h3>
+          <p id="social-label">Tautan resmi Dapur Kopi</p>
+          <div class="social-links" id="social-links"></div>
+        </div>
+      </div>
     </section>
   </main>
   <div class="mobile-cart" id="mobile-cart" hidden>
