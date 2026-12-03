@@ -118,7 +118,6 @@ function showShopInfo() {
   const coords = shop.location.lat + ',' + shop.location.lng;
   document.querySelector('#maps-link').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(coords);
   const socialLinks = document.querySelector('#social-links');
-  document.querySelector('#social-label').hidden = !demo;
   for (const profile of shop.socials) {
     const link = document.createElement('a');
     const brand = profile.label.toLowerCase();
@@ -154,7 +153,10 @@ function showProducts() {
           <h3>${escape(product.name)}</h3><p>${escape(product.description)}</p>
           <div class="product-bottom">
             <strong>${money(product.price)}</strong>
-            <button class="button secondary" type="button" data-action="product" data-id="${escape(product.id)}" ${product.available ? '' : 'disabled'}>${product.available ? '+ Pilih' : 'Habis'}</button>
+            ${product.available ? `
+              <button class="product-cart" type="button" data-action="product" data-id="${escape(product.id)}" aria-label="Pilih ${escape(product.name)}">
+                <svg aria-hidden="true"><use href="#icon-cart"/></svg>
+              </button>` : '<span class="sold-out">Habis</span>'}
           </div>
         </div>
       </article>`;
@@ -429,6 +431,7 @@ sheet.addEventListener('close', () => {
 search.addEventListener('input', showProducts);
 
 document.querySelector('#demo-label').hidden = !demo;
+document.querySelector('#footer-year').textContent = new Date().getFullYear();
 showShopInfo();
 showProducts();
 updateCart();
